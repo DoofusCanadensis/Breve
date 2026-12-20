@@ -95,7 +95,8 @@ dylibbundler -of -b -cd -s "$PREFIX/lib" "${fix_args[@]}" \
 # breve-bin holds the one rpath; its shortened names free the room for it. dyld searches the
 # main program's rpaths for plugins too.
 while IFS= read -r -d '' file; do
-    file -b "$file" | grep -q '^Mach-O' || continue
+    # Not a pipe into grep -q: grep can exit before file writes, and pipefail then skips the file.
+    [[ "$(file -b "$file")" == Mach-O* ]] || continue
     # One delete per copy: a file can carry the same rpath twice.
     # awk reads to the end: an early exit would stop otool with SIGPIPE under pipefail.
     while rpath="$(otool -l "$file" | awk '/cmd LC_RPATH$/ && !n++ { getline; getline;
