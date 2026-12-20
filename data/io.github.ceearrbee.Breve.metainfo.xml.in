@@ -111,6 +111,9 @@
         <ul>
           <li>The Flatpak opens its saved session on Ubuntu 24.04, Debian 12 and other systems with an older D-Bus proxy</li>
           <li>A keyring that can't be reached no longer offers to delete the saved session at sign-in</li>
+          <li>View Source opens on an unsupported or other technical event</li>
+          <li>Help, Manage Rooms, Join a Room, the image viewer and widget windows can be tiled and maximized</li>
+          <li>A crafted HEIC or AVIF file can no longer stall Remove picture details</li>
         </ul>
       </description>
     </release>
@@ -119,7 +122,6 @@
         <p>Moved account items to profile menu outside of the main menu</p>
         <ul>
           <li>Moved account items to profile menu outside of the main menu.</li>
-          <li>View Source opens on an unsupported or other technical event</li>
         </ul>
       </description>
     </release>

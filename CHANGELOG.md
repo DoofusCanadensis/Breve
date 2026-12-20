@@ -11,13 +11,15 @@ Flatpak keyring on older systems, and a safer sign-in when the keyring can't be 
 
 - The Flatpak opens its saved session on Ubuntu 24.04, Debian 12 and other systems with an older D-Bus proxy
 - A keyring that can't be reached no longer offers to delete the saved session at sign-in
+- View Source opens on an unsupported or other technical event
+- Help, Manage Rooms, Join a Room, the image viewer and widget windows can be tiled and maximized
+- A crafted HEIC or AVIF file can no longer stall Remove picture details
 
 ## 0.2.3 (2026-12-18)
 
 Moved account items to profile menu outside of the main menu
 
 - Moved account items to profile menu outside of the main menu.
-- View Source opens on an unsupported or other technical event
 
 ## 0.2.2 (2026-12-17)
 
