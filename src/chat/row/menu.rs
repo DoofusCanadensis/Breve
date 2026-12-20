@@ -154,15 +154,18 @@ pub(super) fn model(
     menu
 }
 
-// Keeps the items an earlier-room row offers, flattening each submenu into sections.
-fn earlier_sections(section: &gio::MenuModel, out: &mut Vec<gio::Menu>) {
+// The actions of a technical row's menu.
+const TECHNICAL_ROW_ACTIONS: [&str; 2] = ["copy-link", "info"];
+
+// Keeps the items `keep` accepts, flattening each submenu into sections.
+fn kept_sections(section: &gio::MenuModel, keep: fn(&str) -> bool, out: &mut Vec<gio::Menu>) {
     let kept = gio::Menu::new();
     let mut inner = Vec::new();
     for at in 0..section.n_items() {
         if let Some(submenu) = section.item_link(at, gio::MENU_LINK_SUBMENU) {
             for index in 0..submenu.n_items() {
                 if let Some(part) = submenu.item_link(index, gio::MENU_LINK_SECTION) {
-                    earlier_sections(&part, &mut inner);
+                    kept_sections(&part, keep, &mut inner);
                 }
             }
             continue;
@@ -172,7 +175,7 @@ fn earlier_sections(section: &gio::MenuModel, out: &mut Vec<gio::Menu>) {
             .and_then(|value| value.get::<String>())
             .unwrap_or_default();
         let name = action.strip_prefix("row.").unwrap_or_default();
-        if crate::domain::earlier_room::earlier_row_offers(name) {
+        if keep(name) {
             kept.append_item(&gio::MenuItem::from_model(section, at));
         }
     }
@@ -183,10 +186,18 @@ fn earlier_sections(section: &gio::MenuModel, out: &mut Vec<gio::Menu>) {
 }
 
 pub(super) fn earlier_model(blueprint: &gio::Menu) -> gio::Menu {
+    kept_model(blueprint, crate::domain::earlier_room::earlier_row_offers)
+}
+
+pub(super) fn technical_model(blueprint: &gio::Menu) -> gio::Menu {
+    kept_model(blueprint, |name| TECHNICAL_ROW_ACTIONS.contains(&name))
+}
+
+fn kept_model(blueprint: &gio::Menu, keep: fn(&str) -> bool) -> gio::Menu {
     let mut sections = Vec::new();
     for index in 0..blueprint.n_items() {
         if let Some(section) = blueprint.item_link(index, gio::MENU_LINK_SECTION) {
-            earlier_sections(&section, &mut sections);
+            kept_sections(&section, keep, &mut sections);
         }
     }
     let menu = gio::Menu::new();
@@ -220,13 +231,16 @@ impl ChatRow {
         if self.is_earlier() {
             return earlier_model(&imp.row_menu);
         }
+        if self.is_technical() {
+            return technical_model(&imp.row_menu);
+        }
         model(&imp.row_menu, imp.offers.get(), self.moderation(), quick)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{earlier_model, model, Moderation, Offers};
+    use super::{earlier_model, model, technical_model, Moderation, Offers};
     use crate::support::menu_case::rules;
     use adw::subclass::prelude::*;
     use gtk::gio;
@@ -467,6 +481,15 @@ mod tests {
                 vec!["Save As…", "Open in Another App"],
                 vec!["View Source"],
             ]
+        );
+    }
+
+    #[test]
+    fn technical_row_menu_source_only() {
+        let read = rules::sections(&technical_model(&blueprint()));
+        assert_eq!(
+            rules::plain_labels(&read),
+            [vec!["Copy Link to Message"], vec!["View Source"]]
         );
     }
 

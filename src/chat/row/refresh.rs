@@ -691,6 +691,14 @@ impl ChatRow {
     /// A long press has no hover, so focus moves to the first action and the keyboard rule shows
     /// the bar. Returns `false` if no action can take focus.
     pub(in crate::chat) fn reveal_for_touch(&self) -> bool {
+        // A technical row has no bar, so a long press opens its menu.
+        if self.is_technical() {
+            let menu = self.offers().menu;
+            if menu {
+                self.show_context_menu(None);
+            }
+            return menu;
+        }
         let mut child = self.action_bar().bar.first_child();
         while let Some(action) = child {
             if action.grab_focus() {

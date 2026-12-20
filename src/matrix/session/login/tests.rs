@@ -203,6 +203,35 @@ fn missing_keyring_fails_sign_in() {
     ));
 }
 
+// An unreachable keyring can't tell whether a session is saved, so sign-in stops there and
+// never offers to delete it. A locked collection or a corrupt keyring file still asks.
+#[cfg(unix)]
+#[test]
+fn unreachable_keyring_fails_sign_in() {
+    use super::{FailureKind, SessionError};
+    type Read = Result<Option<()>, SessionError>;
+    let dbus = |error: oo7::dbus::Error| -> Read { Err(SessionError::Keyring(error.into())) };
+    let closed = zbus::Error::Handshake("connection closed".into());
+    for read in [
+        dbus(oo7::dbus::Error::ZBus(closed)),
+        Err(SessionError::Keyring(oo7::Error::File(
+            oo7::file::Error::Portal(oo7::ashpd::Error::Zbus(zbus::Error::Handshake(
+                "connection closed".into(),
+            ))),
+        ))),
+    ] {
+        let refused = super::keyring_present(read).map(|_| ()).unwrap_err();
+        assert_eq!(refused.kind(), FailureKind::Keyring);
+    }
+    let locked = oo7::dbus::ServiceError::IsLocked("collection".into());
+    let locked = dbus(oo7::dbus::Error::Service(locked));
+    assert!(matches!(super::keyring_present(locked), Ok(Err(_))));
+    let corrupt: Read = Err(SessionError::Keyring(oo7::Error::File(
+        oo7::file::Error::MacError,
+    )));
+    assert!(matches!(super::keyring_present(corrupt), Ok(Err(_))));
+}
+
 #[test]
 fn login_asks_before_replacing_parked() {
     use super::{blocks_new_login, SessionError};

@@ -265,7 +265,7 @@ impl RoomTab {
                     self.open_side_panel_at(PAGE);
                 }
             }
-            Surface::Window => crate::widgets_embed::host_in_window(self, host),
+            Surface::Window => crate::widgets_embed::host_in_window(host),
         }
     }
 }

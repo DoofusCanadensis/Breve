@@ -1547,6 +1547,33 @@ msgstr "An invite to a channel or conversation"
 msgid "Room calls"
 msgstr "Channel calls"
 
+msgid "The homeserver declines every invite to this account. Synced with your account."
+msgstr "The provider declines every invite to this account. Synced with your account."
+
+msgid "Block joining rooms"
+msgstr "Block joining channels"
+
+msgid "Hide public rooms, room addresses, links to rooms and requests to join"
+msgstr "Hide public channels, channel addresses, links to channels and requests to join"
+
+msgid "Show media only in private rooms"
+msgstr "Show media only in private channels"
+
+msgid "Pictures and videos from public rooms stay hidden. Synced with your account."
+msgstr "Pictures and videos from public channels stay hidden. Synced with your account."
+
+msgid "Blocking a person, leaving a room, reporting a message, a person or a room, and turning notifications off never need the password."
+msgstr "Blocking a person, leaving a channel, reporting a message, a person or a channel, and turning notifications off never need the password."
+
+msgid "Allow invites only from these people and servers"
+msgstr "Allow invites only from these people and providers"
+
+msgid "Your homeserver may ignore this list (MSC4155). Breve then declines other invites itself, but only while it runs."
+msgstr "Your provider may ignore this list (MSC4155). Breve then declines other invites itself, but only while it runs."
+
+msgid "Add a person or a server"
+msgstr "Add a person or a provider"
+
 msgid "Room invites"
 msgstr "Channel invites"
 

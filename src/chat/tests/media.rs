@@ -435,8 +435,8 @@ fn viewer_closes_with_parent() {
         crate::chat::ViewerActions::default(),
     );
     let window = viewer_window("with-parent.png");
-    assert_eq!(window.transient_for().as_ref(), Some(&parent));
-    assert!(window.must_destroy_with_parent());
+    // A child window is a dialog to a window manager, which then won't tile or maximize it.
+    assert!(window.transient_for().is_none(), "no parent");
 
     assert!(window.is_realized());
     parent.destroy();

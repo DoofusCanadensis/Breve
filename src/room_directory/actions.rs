@@ -205,9 +205,11 @@ impl RoomDirectoryDialog {
                     }
                     // A space then offers its suggested rooms, each unchecked.
                     let space = is_space.then(|| held_client.get_room(&room_id)).flatten();
-                    let parent = dialog.transient_for();
+                    let parent = dialog.imp().opener.upgrade();
                     gtk::prelude::GtkWindowExt::close(dialog);
                     if let (Some(space), Some(parent)) = (space, parent) {
+                        // Not the transient parent, so the closing window doesn't raise it.
+                        parent.present();
                         crate::dialogs::suggested_rooms::present_after_join(&parent, space);
                     }
                 }

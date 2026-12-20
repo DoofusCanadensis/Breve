@@ -166,26 +166,6 @@ pub(crate) fn on_app_runtime(test: impl std::future::Future<Output = ()> + Send 
     }
 }
 
-/// An empty file keyring that only this test holds. oo7 keeps it in memory.
-#[cfg(not(windows))]
-pub(crate) async fn file_keyring() -> oo7::Keyring {
-    let secret = oo7::Secret::text("test");
-    let file = oo7::file::UnlockedKeyring::temporary(secret.clone())
-        .await
-        .expect("a keyring");
-    let file = tokio::sync::RwLock::new(Some(oo7::file::Keyring::Unlocked(file)));
-    oo7::Keyring::File(std::sync::Arc::new(file), secret)
-}
-
-#[cfg(windows)]
-pub(crate) async fn file_keyring() -> crate::support::windows_keyring::Keyring {
-    use crate::support::windows_keyring::{Keyring, Secret};
-    let dir = tempfile::tempdir().expect("a folder").keep();
-    Keyring::sandboxed_with_path(dir.join("test.keyring"), Secret::text("test"))
-        .await
-        .expect("a keyring")
-}
-
 /// A client with no network. Its homeserver URL is never contacted.
 pub(crate) fn offline_client() -> matrix_sdk::Client {
     glib::MainContext::new().block_on(on_runtime(async {

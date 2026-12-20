@@ -152,6 +152,8 @@ mod imp {
         pub(crate) quiet_text: RefCell<Option<String>>,
         pub(crate) menu_actions: OnceCell<gio::SimpleActionGroup>,
         pub(crate) networks: RefCell<Vec<crate::matrix::DirectoryNetwork>>,
+        // The window that opened it. Not the transient parent, so a window manager can tile it.
+        pub(crate) opener: glib::WeakRef<gtk::Window>,
     }
 
     impl std::fmt::Debug for RoomDirectoryDialog {
@@ -210,6 +212,7 @@ impl RoomDirectoryDialog {
     pub(crate) fn open(parent: &impl IsA<gtk::Window>, client: Client) -> Self {
         use crate::support::one_window;
         if let Some(open) = one_window::raise::<Self>(KEY) {
+            open.imp().opener.set(Some(parent.upcast_ref()));
             return open;
         }
         let window = Self::default();
@@ -224,7 +227,7 @@ impl RoomDirectoryDialog {
         self.fill_servers(0);
         self.load_networks();
         self.scan_ban_lists();
-        self.set_transient_for(Some(parent));
+        self.imp().opener.set(Some(parent.upcast_ref()));
         crate::support::platform::join_application(self, Some(parent.upcast_ref()));
         GtkWindowExt::set_focus(self, Some(&*self.imp().field));
         GtkWindowExt::present(self);

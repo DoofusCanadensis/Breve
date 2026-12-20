@@ -3,7 +3,7 @@
 
 [package]
 name = "breve"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2021"
 # The pinned toolchain of rust-toolchain.toml.
 rust-version = "1.98"
@@ -92,8 +92,9 @@ zip = { version = "9.2.1", default-features = false, features = ["deflate-flate2
 sourceview = { version = "0.11", package = "sourceview5" }
 spelling = { version = "0.5", package = "libspelling" }
 gettext-rs = { version = "0.8", features = ["gettext-system"] }
-# No async-io reactor: tokio drives every D-Bus connection.
-zbus = { version = "6", default-features = false, features = ["tokio", "proxy"] }
+# No async-io reactor: tokio drives every D-Bus connection. Stay on zbus 5 (oo7 0.4, ashpd 0.13):
+# zbus 6 pipelines the handshake, and xdg-dbus-proxy before 0.1.6 (Ubuntu 24.04) drops it.
+zbus = { version = "5", default-features = false, features = ["tokio"] }
 # The recorder of a voice message. GTK already loads GStreamer to play media.
 gstreamer = "0.25"
 # System tray icon (StatusNotifierItem) for non-GNOME desktops.
@@ -107,9 +108,9 @@ glycin = { version = "4.0.5", default-features = false, features = ["tokio"] }
 
 # ashpd, and oo7 through it, use `std::os::unix` with no cfg, so Windows builds without them.
 [target.'cfg(unix)'.dependencies]
-oo7 = { version = "0.7.3", default-features = false, features = ["tokio", "native_crypto"] }
+oo7 = { version = "0.4.3", default-features = false, features = ["tokio", "native_crypto"] }
 # XDG portals: the Background request registers the app in GNOME's background apps.
-ashpd = { version = "0.14", default-features = false, features = ["tokio", "background", "dynamic_launcher", "location"] }
+ashpd = { version = "0.13", default-features = false, features = ["tokio", "background", "dynamic_launcher", "location"] }
 
 # The keychain item that unlocks Breve's keyring file.
 [target.'cfg(target_os = "macos")'.dependencies]

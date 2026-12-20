@@ -321,6 +321,8 @@ src/preferences/notify_check.rs
 src/preferences/notify_layout.rs
 src/preferences/notify_rules.rs
 src/preferences/page_previews.rs
+src/preferences/parental_figures.rs
+src/preferences/parental_page.rs
 src/preferences/performance_row.rs
 src/preferences/preview.rs
 src/preferences/proxy_rows.rs

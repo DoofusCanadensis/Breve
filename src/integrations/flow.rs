@@ -252,7 +252,7 @@ fn open_page(parent: &gtk::Widget, room: &Room, room_name: &str, manager: &Manag
             &page,
             &gettextrs::gettext("Integration Manager"),
         );
-        crate::widgets_embed::host_in_window(parent, &host);
+        crate::widgets_embed::host_in_window(&host);
     }
     #[cfg(not(feature = "web-embed"))]
     crate::support::uri::open_from(parent, &url);

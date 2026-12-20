@@ -156,11 +156,20 @@ fn items(bytes: &[u8], info: &Part) -> Option<Vec<Item>> {
         .collect()
 }
 
+// Bytes that one file may make the cleaner touch, shared by all its item tables.
+fn budget(bytes: &[u8]) -> Option<usize> {
+    bytes.len().checked_add(super::MAX_SHARED)
+}
+
+// What each extent costs on top of its length, so tiny extents can't pile up ranges.
+const EXTENT_COST: usize = 1024;
+
 // File ranges of each item. `None` for a layout whose ranges can't be resolved here.
 fn places(
     bytes: &[u8],
     table: &Part,
     data: Option<&Part>,
+    left: &mut usize,
 ) -> Option<Vec<(usize, Vec<Range<usize>>)>> {
     let version = *bytes.get(table.body.start)?;
     let mut reader = Reader {
@@ -173,7 +182,6 @@ fn places(
     let index_width = if version == 0 { 0 } else { width(0) };
     let wide = if version < 2 { 2 } else { 4 };
     let count = reader.uint(wide)?;
-    let mut left = bytes.len().checked_add(super::MAX_SHARED)?;
     let mut found = Vec::new();
     for _ in 0..count {
         let id = reader.uint(wide)?;
@@ -200,7 +208,7 @@ fn places(
             let length = reader.uint(length_width).filter(|length| *length > 0)?;
             let range = from..from.checked_add(length)?;
             bytes.get(range.clone())?;
-            left = left.checked_sub(length)?;
+            *left = left.checked_sub(length.checked_add(EXTENT_COST)?)?;
             ranges.push(range);
         }
         found.push((id, ranges));
@@ -208,7 +216,7 @@ fn places(
     Some(found)
 }
 
-fn clean_meta(bytes: &[u8], out: &mut [u8], meta: &Part) -> Option<()> {
+fn clean_meta(bytes: &[u8], out: &mut [u8], meta: &Part, left: &mut usize) -> Option<()> {
     let children = parts(bytes, full_body(meta)?)?;
     let child = |kind: &[u8; 4]| children.iter().find(|part| part.kind == *kind);
     let mut seen = HashSet::new();
@@ -234,7 +242,7 @@ fn clean_meta(bytes: &[u8], out: &mut [u8], meta: &Part) -> Option<()> {
     }
     let items = items(bytes, child(b"iinf")?)?;
     let data = child(b"idat");
-    let places = places(bytes, child(b"iloc")?, data)?;
+    let places = places(bytes, child(b"iloc")?, data, left)?;
     if let Some(data) = data {
         out[data.body.clone()].fill(0);
     }
@@ -266,7 +274,13 @@ fn clean_meta(bytes: &[u8], out: &mut [u8], meta: &Part) -> Option<()> {
 
 // An image sequence. Drops the user data and the times of the movie and of each track.
 // `levels` is the number of boxes that may nest below this one.
-fn clean_movie(bytes: &[u8], out: &mut [u8], span: Range<usize>, levels: u8) -> Option<()> {
+fn clean_movie(
+    bytes: &[u8],
+    out: &mut [u8],
+    span: Range<usize>,
+    levels: u8,
+    left: &mut usize,
+) -> Option<()> {
     for part in parts(bytes, span)? {
         match &part.kind {
             b"udta" | b"uuid" => blank(out, &part),
@@ -274,7 +288,7 @@ fn clean_movie(bytes: &[u8], out: &mut [u8], span: Range<usize>, levels: u8) -> 
                 let children = parts(bytes, full_body(&part)?)?;
                 let child = |kind: &[u8; 4]| children.iter().find(|part| part.kind == *kind);
                 if let Some(table) = child(b"iloc") {
-                    for range in places(bytes, table, child(b"idat"))?
+                    for range in places(bytes, table, child(b"idat"), left)?
                         .into_iter()
                         .flat_map(|(_, ranges)| ranges)
                     {
@@ -284,7 +298,7 @@ fn clean_movie(bytes: &[u8], out: &mut [u8], span: Range<usize>, levels: u8) -> 
                 blank(out, &part);
             }
             b"trak" | b"mdia" => {
-                clean_movie(bytes, out, part.body.clone(), levels.checked_sub(1)?)?;
+                clean_movie(bytes, out, part.body.clone(), levels.checked_sub(1)?, left)?;
             }
             b"mvhd" | b"tkhd" | b"mdhd" => {
                 let wide = *bytes.get(part.body.start)? == 1;
@@ -319,12 +333,13 @@ pub(super) fn clean(bytes: &[u8]) -> Option<Vec<u8>> {
     }
     let bytes = &bytes[..at];
     let mut out = bytes.to_vec();
+    let mut left = budget(bytes)?;
     let movie = top.iter().any(|part| part.kind == *b"moov");
     for part in &top {
         match &part.kind {
             b"ftyp" if part.start == 0 => {}
             b"meta" => {}
-            b"moov" => clean_movie(bytes, &mut out, part.body.clone(), 2)?,
+            b"moov" => clean_movie(bytes, &mut out, part.body.clone(), 2, &mut left)?,
             // The samples of a sequence are not items, so its data stays.
             b"mdat" if movie => {}
             b"mdat" => out[part.body.clone()].fill(0),
@@ -335,7 +350,7 @@ pub(super) fn clean(bytes: &[u8]) -> Option<Vec<u8>> {
     }
     let mut metas = top.iter().filter(|part| part.kind == *b"meta");
     match (metas.next(), metas.next()) {
-        (Some(meta), None) => clean_meta(bytes, &mut out, meta)?,
+        (Some(meta), None) => clean_meta(bytes, &mut out, meta, &mut left)?,
         (None, None) if movie => {}
         _ => return None,
     }

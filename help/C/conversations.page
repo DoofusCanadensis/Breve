@@ -113,7 +113,9 @@
       <gui>Details</gui>, and <gui>View Source</gui> (when enabled under
       <gui>Developer</gui> on the <gui>Advanced</gui> page of
       <gui>Settings</gui>). File and picture messages show the actions that
-      fit them.</p></item>
+      fit them. With <gui>View Source</gui> on, an unsupported event or
+      another room event has a menu with <gui>Copy Link to Message</gui> and
+      <gui>View Source</gui>.</p></item>
       <item><p><gui>Moderate</gui> holds <gui>Mute in Room</gui>,
       <gui>Report…</gui>, and <gui>Moderation Bot</gui> if configured (see
       <link xref="moderation"/>). If you can't moderate the room,

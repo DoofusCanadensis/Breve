@@ -38,7 +38,7 @@ pub(crate) fn window_on(target: &str) -> adw::Window {
     window
 }
 
-/// Opens the manual over `parent`, on `target` as `page` or `page#section`, or on Learn Breve.
+/// Opens the manual on `target` as `page` or `page#section`, or on Learn Breve.
 pub(crate) fn present(parent: Option<&gtk::Window>, target: Option<&str>) {
     let open = OPEN.with(|slot| slot.borrow().as_ref().and_then(glib::WeakRef::upgrade));
     let window = open.unwrap_or_else(|| {
@@ -46,15 +46,30 @@ pub(crate) fn present(parent: Option<&gtk::Window>, target: Option<&str>) {
         OPEN.with(|slot| slot.replace(Some(window.downgrade())));
         window
     });
-    // F1 in Help names Help as the parent, but a window can't be its own parent.
-    let parent = parent
-        .filter(|parent| parent.upcast_ref::<gtk::Widget>() != window.upcast_ref::<gtk::Widget>());
-    if let Some(parent) = parent {
-        window.set_transient_for(Some(parent));
-    }
     // A window of the application is its active window while it has focus, so a toast for an action
     // from Help shows in Help. The application hook also fits the window on screen.
     crate::support::platform::join_application(&window, parent);
     view::show(&window, target.unwrap_or(learn::ID));
     window.present();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // A child window is a dialog to a window manager, which then won't tile or maximize it.
+    #[test]
+    fn manual_is_own_window() {
+        skip_without_gtk!();
+        let app = crate::test_support::test_app();
+        let parent = gtk::ApplicationWindow::new(&app);
+        present(Some(parent.upcast_ref()), None);
+        let window = OPEN
+            .with(|slot| slot.borrow().as_ref().and_then(glib::WeakRef::upgrade))
+            .expect("the manual");
+        assert!(window.transient_for().is_none());
+        assert_eq!(window.application(), Some(app.upcast()));
+        window.destroy();
+        parent.destroy();
+    }
 }

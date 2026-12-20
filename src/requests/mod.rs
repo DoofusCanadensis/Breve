@@ -325,7 +325,7 @@ mod tests {
 
         button.emit_clicked();
         assert!(crate::test_support::pump_until(|| got.get().is_some()));
-        assert_eq!(got.get(), Some(false), "nothing sent reads as sent");
+        assert_eq!(got.get(), Some(false), "unsent reads as sent");
     }
 
     #[test]

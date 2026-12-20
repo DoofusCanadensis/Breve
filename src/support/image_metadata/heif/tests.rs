@@ -272,8 +272,54 @@ fn repeated_ranges_refused() {
     };
     let found = |file: &[u8]| {
         let table = super::part_at(file, 0, file.len()).expect("a box");
-        super::places(file, &table, None).is_some()
+        let mut left = super::budget(file).expect("a budget");
+        super::places(file, &table, None, &mut left).is_some()
     };
     assert!(found(&table(2)));
     assert!(!found(&table(100)));
+}
+
+#[test]
+fn tiny_extents_refused() {
+    // Two items of 65535 one-byte extents each: a range per byte of the file.
+    let mut body = vec![0x01, 0x00, 0, 2];
+    for id in 1u16..=2 {
+        body.extend_from_slice(&id.to_be_bytes());
+        body.extend_from_slice(&[0, 0, 0xFF, 0xFF]);
+        body.extend(std::iter::repeat_n(1, 0xFFFF));
+    }
+    let file = full(b"iloc", 0, &body);
+    let table = super::part_at(&file, 0, file.len()).expect("a box");
+    assert!(super::places(
+        &file,
+        &table,
+        None,
+        &mut super::budget(&file).expect("a budget")
+    )
+    .is_none());
+}
+
+#[test]
+fn many_movie_tables_refused() {
+    // Each `meta` names the whole file, so every table costs a pass over it.
+    const SIZE: u32 = 2 << 20;
+    let meta = full(
+        b"meta",
+        0,
+        &full(
+            b"iloc",
+            0,
+            &[
+                &[0x44, 0x00, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0][..],
+                &SIZE.to_be_bytes(),
+            ]
+            .concat(),
+        ),
+    );
+    let movie = part(b"moov", &meta.repeat(40));
+    let brands = part(b"ftyp", b"msf1\0\0\0\0msf1");
+    let used = brands.len() + movie.len() + 8;
+    let file = [brands, movie, part(b"mdat", &vec![0; SIZE as usize - used])].concat();
+    assert_eq!(file.len(), SIZE as usize);
+    assert!(clean(&file).is_none());
 }

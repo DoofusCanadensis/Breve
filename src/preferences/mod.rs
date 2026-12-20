@@ -23,6 +23,11 @@ mod notify_check;
 mod notify_layout;
 mod notify_rules;
 mod page_previews;
+#[cfg(test)]
+mod parental_figures;
+// Hidden until its switches work. Only the mockup renders build it.
+#[cfg(test)]
+mod parental_page;
 mod performance_row;
 pub(crate) mod preview;
 mod proxy_rows;

@@ -86,21 +86,35 @@ fn build_kind(error: &matrix_sdk::ClientBuildError) -> FailureKind {
 fn keyring_kind(error: &oo7::Error) -> FailureKind {
     use oo7::ashpd::{Error as A, PortalError};
     use oo7::dbus::{Error as D, ServiceError};
-    let bus = match error {
-        oo7::Error::DBus(D::ZBus(inner) | D::Service(ServiceError::ZBus(inner))) => Some(inner),
-        oo7::Error::File(error) => match &**error {
-            oo7::file::Error::Portal(A::Zbus(inner) | A::Portal(PortalError::ZBus(inner))) => {
-                Some(inner)
-            }
-            _ => None,
-        },
-        oo7::Error::DBus(_) => None,
-    };
-    if bus.is_some_and(no_service) {
-        FailureKind::NoKeyring
-    } else {
-        FailureKind::Keyring
+    match error {
+        oo7::Error::DBus(D::ZBus(inner) | D::Service(ServiceError::ZBus(inner)))
+        | oo7::Error::File(oo7::file::Error::Portal(
+            A::Zbus(inner) | A::Portal(PortalError::ZBus(inner)),
+        )) if no_service(inner) => FailureKind::NoKeyring,
+        _ => FailureKind::Keyring,
     }
+}
+
+// The keyring couldn't be reached, which says nothing about what it holds. A corrupt keyring
+// file is readable enough to count as holding a session.
+#[cfg(unix)]
+pub(super) fn keyring_unreachable(error: &SessionError) -> bool {
+    use oo7::dbus::{Error as D, ServiceError};
+    // A locked collection still asks: creating the new item shows the unlock prompt.
+    match error {
+        SessionError::Keyring(oo7::Error::DBus(error)) => {
+            matches!(error, D::ZBus(_) | D::Service(ServiceError::ZBus(_)))
+        }
+        SessionError::Keyring(oo7::Error::File(error)) => {
+            matches!(error, oo7::file::Error::Portal(_))
+        }
+        _ => false,
+    }
+}
+
+#[cfg(windows)]
+pub(super) fn keyring_unreachable(_error: &SessionError) -> bool {
+    false
 }
 
 // Breve's own keyring file is never absent.
@@ -116,7 +130,7 @@ fn no_service(error: &zbus::Error) -> bool {
     match error {
         // A service that is slow to start exists.
         zbus::Error::InputOutput(error) => error.kind() != std::io::ErrorKind::TimedOut,
-        zbus::Error::Address(_) | zbus::Error::Connection(..) => true,
+        zbus::Error::Address(_) => true,
         zbus::Error::MethodError(name, ..) => matches!(
             name.as_str(),
             "org.freedesktop.DBus.Error.ServiceUnknown"
@@ -205,11 +219,6 @@ mod tests {
         assert_eq!(kind(D::ZBus(no_bus)), FailureKind::NoKeyring);
         let io = zbus::Error::InputOutput(std::sync::Arc::new(std::io::Error::other("refused")));
         assert_eq!(kind(D::ZBus(io)), FailureKind::NoKeyring);
-        let refused = zbus::Error::Connection(
-            std::sync::Arc::new(std::io::ErrorKind::NotFound.into()),
-            Box::new("unix:path=/nowhere".parse().expect("an address")),
-        );
-        assert_eq!(kind(D::ZBus(refused)), FailureKind::NoKeyring);
         let slow =
             zbus::Error::InputOutput(std::sync::Arc::new(std::io::ErrorKind::TimedOut.into()));
         assert_eq!(kind(D::ZBus(slow)), FailureKind::Keyring, "no answer yet");
@@ -233,7 +242,9 @@ mod tests {
     #[test]
     fn missing_portal_means_no_keyring() {
         use oo7::ashpd::{Error as A, PortalError};
-        let kind = |error: A| SessionError::Keyring(oo7::file::Error::Portal(error).into()).kind();
+        let kind = |error: A| {
+            SessionError::Keyring(oo7::Error::File(oo7::file::Error::Portal(error))).kind()
+        };
         let unknown = || zbus::fdo::Error::ServiceUnknown("org.freedesktop.portal.Desktop".into());
         assert_eq!(
             kind(A::Portal(PortalError::ZBus(unknown().into()))),

@@ -16,6 +16,14 @@ impl ChatRow {
             self.set_offers(super::Offers::earlier(item.kind()));
             return;
         }
+        if item.kind() == crate::models::ItemKind::Technical {
+            self.set_offers(super::Offers::technical(
+                crate::settings::SHOW_MESSAGE_SOURCE.get(),
+                item.tech_group_count(),
+                item.tech_expanded(),
+            ));
+            return;
+        }
         self.set_offers(super::Offers::of(item.kind(), item.can_edit(), delete));
     }
 

@@ -63,6 +63,8 @@ impl ChatRow {
             return false;
         }
         let button: gtk::Widget = match key {
+            // A technical row's menu has no Copy Text.
+            RowKey::Copy if self.is_technical() => return false,
             RowKey::Copy | RowKey::Save => {
                 let name = if key == RowKey::Copy {
                     "copy-text"

@@ -82,8 +82,10 @@ impl ChatRow {
         let open = self
             .built_action_bar()
             .is_some_and(|bar| bar.react.is_active() || bar.menu.is_active());
-        let shown =
-            self.offers().any() && actions_visible(imp.hovered.get() || imp.focused.get(), open);
+        // A technical row's menu opens by right-click or the menu key only.
+        let shown = self.offers().any()
+            && !self.is_technical()
+            && actions_visible(imp.hovered.get() || imp.focused.get(), open);
         if shown {
             let bar = &self.action_bar().bar;
             bar.add_css_class("revealed");

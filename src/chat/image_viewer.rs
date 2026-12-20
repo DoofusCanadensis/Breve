@@ -202,11 +202,9 @@ pub(super) fn build_viewer(
         .build();
     crate::support::widgets::close_on_ctrl_w(&window);
     let root = parent.root().and_downcast::<gtk::Window>();
+    // No transient parent: a window manager treats a child window as a dialog, which it won't tile
+    // or maximize. The viewer closes on the parent's unrealize, as a hidden window stays realized.
     if let Some(root) = &root {
-        window.set_transient_for(Some(root));
-        // GTK skips destroy-with-parent while the parent is referenced, so a leftover window keeps
-        // the app running. Close on the parent's unrealize, as a hidden window stays realized.
-        window.set_destroy_with_parent(true);
         let viewer = window.downgrade();
         let handler = root.connect_unrealize(move |_| {
             if let Some(viewer) = viewer.upgrade() {
@@ -220,8 +218,7 @@ pub(super) fn build_viewer(
             }
         });
     }
-    // A window with only a transient parent doesn't trigger the `window_added` hook, so join
-    // the application explicitly. The hook then fits the window to a small screen.
+    // Joining the application runs the `window_added` hook, which fits the window to the screen.
     crate::support::platform::join_application(&window, root.as_ref());
     // The row shares the paintable, so closing the viewer restores the previous playing state.
     let animation = paintable.downcast_ref::<crate::models::AnimatedPaintable>();

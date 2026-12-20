@@ -105,11 +105,21 @@
 
   <!-- The release notes are not for translation: they are a log. -->
   <releases translate="no">
+    <release version="0.2.4" date="2026-12-20">
+      <description translate="no">
+        <p>Flatpak keyring on older systems, and a safer sign-in when the keyring can't be reached</p>
+        <ul>
+          <li>The Flatpak opens its saved session on Ubuntu 24.04, Debian 12 and other systems with an older D-Bus proxy</li>
+          <li>A keyring that can't be reached no longer offers to delete the saved session at sign-in</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.3" date="2026-12-18">
       <description translate="no">
         <p>Moved account items to profile menu outside of the main menu</p>
         <ul>
           <li>Moved account items to profile menu outside of the main menu.</li>
+          <li>View Source opens on an unsupported or other technical event</li>
         </ul>
       </description>
     </release>

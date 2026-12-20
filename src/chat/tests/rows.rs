@@ -932,3 +932,23 @@ fn unbound_row_drops_entrance() {
     row.unbind_item(&fresh);
     assert!(!row.has_css_class("just-arrived"));
 }
+
+// A technical row offers its menu alone: no hover bar, and Ctrl+C doesn't copy the placeholder.
+#[test]
+fn technical_row_menu_only() {
+    skip_without_gtk!();
+    let item = super::emote::item_of_event(
+        matrix_sdk::ruma::events::room::message::RoomMessageEventContent::text_plain("hi"),
+        "Alice",
+    );
+    item.set_kind(ItemKind::Technical);
+    let row = crate::chat::row::ChatRow::default();
+    row.imp().bound_item.replace(Some(item));
+    row.set_offers(crate::chat::row::Offers::technical(false, 0, false));
+    assert!(!row.reveal_for_touch(), "no menu to open");
+    row.set_offers(crate::chat::row::Offers::technical(true, 0, false));
+    assert!(!row.press_key(crate::chat::row::RowKey::Copy));
+    row.imp().hovered.set(true);
+    row.update_actions();
+    assert!(row.built_action_bar().is_none(), "no bar");
+}

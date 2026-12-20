@@ -101,9 +101,10 @@ fn build(parent: &impl IsA<gtk::Window>, client: Client) -> Parts {
         .title(gettextrs::gettext("Manage Your Rooms"))
         .default_width(560)
         .default_height(640)
-        .transient_for(parent)
         .content(&toasts)
         .build();
+    // No transient parent, so a window manager can tile it. The application hook fits it on screen.
+    crate::support::platform::join_application(&window, Some(parent.upcast_ref()));
     Parts {
         window,
         list,
@@ -472,6 +473,20 @@ fn set_directory(parts: &Rc<Parts>, shown: bool) {
 mod tests {
     use crate::domain::join_rule::JoinKind;
     use crate::matrix::ManagedRoom;
+
+    // A child window is a dialog to a window manager, which then won't tile or maximize it.
+    #[test]
+    fn manage_window_has_no_parent() {
+        use adw::prelude::*;
+        skip_without_gtk!();
+        let app = crate::test_support::test_app();
+        let parent = gtk::ApplicationWindow::new(&app);
+        let parts = super::build(&parent, crate::test_support::offline_client());
+        assert!(parts.window.transient_for().is_none());
+        assert_eq!(parts.window.application(), Some(app.upcast()));
+        parts.window.destroy();
+        parent.destroy();
+    }
 
     #[test]
     fn write_disables_buttons() {

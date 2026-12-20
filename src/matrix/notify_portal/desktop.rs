@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 use futures_util::StreamExt;
 use matrix_sdk::ruma::OwnedRoomId;
 use tokio::sync::mpsc::UnboundedSender;
-use zbus::{Connection, Variant as Value};
+use zbus::zvariant::Value;
+use zbus::Connection;
 
 use crate::matrix::notifications::{NoticeKind, Notification};
 use crate::matrix::notify_actions::NotifEvent;
@@ -50,7 +51,7 @@ const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 static NOTICE_BUS: tokio::sync::OnceCell<Connection> = tokio::sync::OnceCell::const_new();
 
 async fn open_bus() -> zbus::Result<Connection> {
-    zbus::connection::Builder::session()
+    zbus::connection::Builder::session()?
         .method_timeout(CALL_TIMEOUT)
         .build()
         .await
@@ -730,14 +731,14 @@ mod tests {
 
     fn signal_body<B>(body: &B) -> zbus::message::Body
     where
-        B: serde::Serialize + zbus::DynamicType,
+        B: serde::Serialize + zbus::zvariant::DynamicType,
     {
         zbus::Message::signal(
             "/org/freedesktop/Notifications",
             "org.freedesktop.Notifications",
             "ActionInvoked",
         )
-        .build(body)
+        .and_then(|builder| builder.build(body))
         .expect("a signal")
         .body()
     }

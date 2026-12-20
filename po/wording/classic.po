@@ -1251,6 +1251,21 @@ msgstr "An invite to a chat room or conversation"
 msgid "Room calls"
 msgstr "Chat room calls"
 
+msgid "Block joining rooms"
+msgstr "Block joining chat rooms"
+
+msgid "Hide public rooms, room addresses, links to rooms and requests to join"
+msgstr "Hide public chat rooms, chat room addresses, links to chat rooms and requests to join"
+
+msgid "Show media only in private rooms"
+msgstr "Show media only in private chat rooms"
+
+msgid "Pictures and videos from public rooms stay hidden. Synced with your account."
+msgstr "Pictures and videos from public chat rooms stay hidden. Synced with your account."
+
+msgid "Blocking a person, leaving a room, reporting a message, a person or a room, and turning notifications off never need the password."
+msgstr "Blocking a person, leaving a chat room, reporting a message, a person or a chat room, and turning notifications off never need the password."
+
 msgid "Room invites"
 msgstr "Chat room invites"
 

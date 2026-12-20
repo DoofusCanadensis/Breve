@@ -87,7 +87,7 @@ pub(super) fn session_for(user: &str) -> webkit6::NetworkSession {
     })
 }
 
-/// Opens `widget` of `room` at `url` (placeholders filled) in its own window over `parent`. A view
+/// Opens `widget` of `room` at `url` (placeholders filled) in its own window. A view
 /// on another surface moves into the window. `of_account` marks an `m.widgets` widget.
 pub(crate) fn present(
     parent: &impl IsA<gtk::Widget>,
@@ -102,12 +102,12 @@ pub(crate) fn present(
         super::host::widget_host(parent, room, widget, url)
     };
     if let Some(host) = host {
-        host_in_window(parent, &host);
+        host_in_window(&host);
     }
 }
 
-/// Pops a docked view into its own window over `parent`. The live page moves. Closing ends it.
-pub(crate) fn host_in_window(parent: &impl IsA<gtk::Widget>, host: &Rc<WidgetHost>) {
+/// Pops a docked view into its own window. The live page moves. Closing ends it.
+pub(crate) fn host_in_window(host: &Rc<WidgetHost>) {
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&adw::WindowTitle::new(host.title(), host.page_host())));
     let slot = adw::Bin::new();
@@ -120,9 +120,8 @@ pub(crate) fn host_in_window(parent: &impl IsA<gtk::Widget>, host: &Rc<WidgetHos
         .default_height(HEIGHT)
         .content(&toolbar)
         .build();
-    if let Some(root) = parent.as_ref().root().and_downcast::<gtk::Window>() {
-        window.set_transient_for(Some(&root));
-    }
+    // Outside the application, so its accelerators don't take the page's keys, and without a
+    // transient parent, so a window manager can tile it.
     host.show_in(&slot);
     // A close ends the driver, unless the view moved on.
     let held = Rc::clone(host);

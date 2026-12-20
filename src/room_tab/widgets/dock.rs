@@ -67,10 +67,10 @@ impl Dock {
             dock.end();
         }));
         let weak = Rc::downgrade(&dock);
-        pop_out.connect_clicked(move |button| {
+        pop_out.connect_clicked(move |_| {
             let host = weak.upgrade().and_then(|dock| dock.host());
             if let Some(host) = host {
-                crate::widgets_embed::host_in_window(button, &host);
+                crate::widgets_embed::host_in_window(&host);
             }
         });
         close.connect_clicked(weak!(dock, move |_| {

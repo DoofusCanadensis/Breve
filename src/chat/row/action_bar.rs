@@ -41,6 +41,15 @@ impl Offers {
         }
     }
 
+    // An unsupported or other room event: a View Source menu, except on a collapsed run's leader.
+    pub(in crate::chat) fn technical(source: bool, run: u32, expanded: bool) -> Self {
+        let line = crate::models::room_event_look(ItemKind::Technical, run, expanded).line;
+        Self {
+            menu: source && line,
+            ..Self::default()
+        }
+    }
+
     pub(in crate::chat) fn any(self) -> bool {
         self.react
             || self.reply
@@ -217,6 +226,25 @@ mod tests {
 
         assert!(utd.any(), "retry bar shown");
         assert!(!Offers::of(ItemKind::Other, false, false).any());
+    }
+
+    #[test]
+    fn technical_menu_needs_view_source() {
+        let source = Offers::technical(true, 0, false);
+        assert_eq!(
+            source,
+            Offers {
+                menu: true,
+                ..Offers::default()
+            }
+        );
+        assert!(!Offers::technical(false, 0, false).any());
+    }
+
+    #[test]
+    fn collapsed_run_leader_no_menu() {
+        assert!(!Offers::technical(true, 2, false).any());
+        assert!(Offers::technical(true, 2, true).menu, "expanded run");
     }
 
     #[test]

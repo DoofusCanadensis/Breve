@@ -63,24 +63,16 @@ impl From<&[u8]> for Secret {
 }
 
 pub(crate) enum Keyring {
-    File(Arc<file::Keyring>, Secret),
+    File(Arc<file::Keyring>),
     DBus(Never),
 }
 
 impl Keyring {
-    pub(crate) async fn sandboxed_with_path(
-        path: impl AsRef<std::path::Path>,
-        secret: Secret,
-    ) -> Result<Self> {
-        let file = file::Keyring::load(path, secret.clone()).await?;
-        Ok(Self::File(Arc::new(file), secret))
-    }
-
     /// The items whose attributes include all of `wanted`, in file order.
     pub(crate) async fn search_items(&self, wanted: &HashMap<&str, &str>) -> Result<Vec<Item>> {
         match self {
-            Self::File(file, _) => Ok(file
-                .all_items()
+            Self::File(file) => Ok(file
+                .items()
                 .await?
                 .into_iter()
                 .flatten()
@@ -103,7 +95,7 @@ impl Keyring {
         replace: bool,
     ) -> Result<()> {
         match self {
-            Self::File(file, _) => file.create_item(label, attributes, secret, replace).await,
+            Self::File(file) => file.create_item(label, attributes, secret, replace).await,
             Self::DBus(never) => match *never {},
         }
     }
@@ -264,6 +256,13 @@ pub(crate) mod file {
             Ok(keyring)
         }
 
+        // A keyring in a new folder that the test run keeps.
+        #[cfg(test)]
+        pub(crate) async fn temporary(secret: Secret) -> Result<Self> {
+            let dir = tempfile::tempdir()?.keep();
+            Self::load(dir.join("test.keyring"), secret).await
+        }
+
         fn seen(&self) -> std::sync::MutexGuard<'_, Option<Vec<u8>>> {
             self.seen
                 .lock()
@@ -324,7 +323,7 @@ pub(crate) mod file {
             Ok(())
         }
 
-        pub(crate) async fn all_items(&self) -> Result<Vec<std::result::Result<Item, Error>>> {
+        pub(crate) async fn items(&self) -> Result<Vec<std::result::Result<Item, Error>>> {
             Ok(self.read()?.into_iter().map(Ok).collect())
         }
 
@@ -383,9 +382,10 @@ mod tests {
     }
 
     async fn open(path: &std::path::Path) -> Keyring {
-        Keyring::sandboxed_with_path(path, Secret::text("test"))
+        let file = file::Keyring::load(path, Secret::text("test"))
             .await
-            .unwrap()
+            .unwrap();
+        Keyring::File(Arc::new(file))
     }
 
     fn session(user: &'static str) -> HashMap<&'static str, &'static str> {
@@ -538,10 +538,10 @@ mod tests {
                 .await
                 .unwrap();
         }
-        let (Keyring::File(file, _), Keyring::File(other, _)) = (&mine, &open(&path).await) else {
+        let (Keyring::File(file), Keyring::File(other)) = (&mine, &open(&path).await) else {
             unreachable!()
         };
-        assert_eq!(file.all_items().await.unwrap().len(), 2);
+        assert_eq!(file.items().await.unwrap().len(), 2);
         other.delete_item_index(0).await.unwrap();
 
         assert!(matches!(
@@ -558,7 +558,7 @@ mod tests {
             .await,
             Err(Error::Changed)
         ));
-        file.all_items().await.unwrap();
+        file.items().await.unwrap();
         file.delete_item_index(0).await.unwrap();
         assert!(secrets(&mine, &HashMap::new()).await.is_empty());
     }
@@ -578,7 +578,7 @@ mod tests {
                 .await
                 .unwrap();
         }
-        let Keyring::File(file, _) = &keyring else {
+        let Keyring::File(file) = &keyring else {
             unreachable!()
         };
         file.delete_item_index(1).await.unwrap();

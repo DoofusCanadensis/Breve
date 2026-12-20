@@ -56,6 +56,8 @@ pub struct Preferences {
     #[template_child]
     pub keyword_add_button: TemplateChild<gtk::Button>,
     pub(crate) client: RefCell<Option<Client>>,
+    #[cfg(test)]
+    pub(crate) parental: RefCell<Option<gtk::Stack>>,
     pub(crate) keyword_rows: RefCell<Vec<adw::ActionRow>>,
     /// Bumped on each keyword change. Only the newest answer draws the list, which keeps a late
     /// answer from dropping a newer keyword.

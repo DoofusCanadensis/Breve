@@ -5,8 +5,8 @@ use gtk::prelude::*;
 use super::*;
 use crate::chat::image_viewer::{build_viewer, ViewerActions};
 
-// The viewer has only a transient parent, and the `window_added` hook skips it. It joins the
-// application to let the hook fit its default height to the screen. The window scrolls, and an
+// The viewer joins the application to let the `window_added` hook fit its default height to the
+// screen. The window scrolls, and an
 // image of any size leaves its minimum height low.
 #[test]
 fn viewer_joins_app_low_height() {
@@ -21,10 +21,7 @@ fn viewer_joins_app_low_height() {
         Some(app.clone().upcast::<gtk::Application>()),
         "viewer belongs to app"
     );
-    assert_eq!(
-        viewer.window.transient_for().as_ref(),
-        Some(parent.upcast_ref::<gtk::Window>())
-    );
+    assert!(viewer.window.transient_for().is_none());
     let (floor, _, _, _) = viewer.window.measure(gtk::Orientation::Vertical, 900);
     assert!(floor < 600, "the viewer asks for {floor} px");
     viewer.window.destroy();

@@ -110,6 +110,11 @@ impl super::ChatRow {
             .unwrap_or_default()
     }
 
+    pub(in crate::chat::row) fn is_technical(&self) -> bool {
+        self.on_bound(|item| item.kind() == crate::models::ItemKind::Technical)
+            .unwrap_or_default()
+    }
+
     pub(in crate::chat::row) fn fire_react(&self) {
         self.fire_on_item(|id| RowAction::PickExpression(id, self.clone().upcast()));
     }

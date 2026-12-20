@@ -162,6 +162,7 @@ pub(super) async fn fresh_client(
 ) -> Result<(Client, String, String, u64), SessionError> {
     let (live, parked) = saved_items().await;
     let live = keyring_present(live)?;
+    let parked = keyring_present(parked)?;
     if blocks_new_login(&live, &parked, replace_saved) {
         return Err(SessionError::SavedSessionPresent);
     }
@@ -355,12 +356,17 @@ fn blocks_new_login<T, P>(
 }
 
 // No Secret Service means a new session couldn't be saved, so this fails before a device is
-// created.
+// created. An unreachable keyring can't say whether a session exists, so it fails too.
 fn keyring_present<T>(
     read: Result<Option<T>, SessionError>,
 ) -> Result<Result<Option<T>, SessionError>, SessionError> {
     match read {
-        Err(error) if error.kind() == FailureKind::NoKeyring => Err(error),
+        Err(error)
+            if error.kind() == FailureKind::NoKeyring
+                || super::kind::keyring_unreachable(&error) =>
+        {
+            Err(error)
+        }
         read => Ok(read),
     }
 }
